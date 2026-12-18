@@ -14,14 +14,14 @@ function submit() {
             <h1 class="text-2xl font-bold text-center mb-6">後台管理登入</h1>
             <form @submit.prevent="submit" class="space-y-4">
                 <div>
-                    <label class="block text-sm font-medium mb-1">電子信箱</label>
-                    <input v-model="form.email" type="email" required
+                    <label for="login-email" class="block text-sm font-medium mb-1">電子信箱</label>
+                    <input id="login-email" v-model="form.email" type="email" autocomplete="username" required
                         class="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
                     <p v-if="form.errors.email" role="alert" class="text-red-500 text-sm mt-1">{{ form.errors.email }}</p>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium mb-1">密碼</label>
-                    <input v-model="form.password" type="password" required
+                    <label for="login-password" class="block text-sm font-medium mb-1">密碼</label>
+                    <input id="login-password" v-model="form.password" type="password" autocomplete="current-password" required
                         class="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
                 </div>
                 <button type="submit" :disabled="form.processing"
