@@ -1,17 +1,17 @@
 <?php
 
+use App\Http\Controllers\Admin;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\SongController;
-use App\Http\Controllers\Admin;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/health-check', fn() => response()->json(['status' => 'ok']));
+Route::get('/health-check', fn () => response()->json(['status' => 'ok']));
 
 Route::get('/songs', [SongController::class, 'index']);
 Route::get('/songs/{song}', [SongController::class, 'show']);
-Route::post('/songs/{song}/reports', [Admin\ReportController::class, 'store']);
+Route::post('/songs/{song}/reports', [Admin\ReportController::class, 'store'])->middleware('throttle:reports');
 
-Route::post('/admin/login', [AuthController::class, 'login']);
+Route::post('/admin/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
 Route::middleware(['auth:sanctum', 'editor.or.admin'])->group(function () {
     Route::post('/admin/logout', [AuthController::class, 'logout']);
