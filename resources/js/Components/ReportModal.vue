@@ -67,11 +67,11 @@ async function submit() {
         error.value = e?.response?.status === 429 ? '操作太頻繁，請稍後再試' : '送出失敗，請稍後再試'
     } finally {
         submitting.value = false
-        // 送出中按鈕是 disabled，焦點會掉出去；結束後還給送出鈕，鍵盤使用者才不會回到頁面頂端
-        if (!submitted.value) {
-            await nextTick()
-            document.querySelector('[data-testid="report-submit"]')?.focus()
-        }
+        // 送出中按鈕是 disabled，焦點會掉出去。失敗：還給送出鈕；成功：送出鈕已被感謝畫面取代，
+        // 焦點移到感謝訊息（role=status 會被報讀）。鍵盤使用者才不會回到頁面頂端
+        await nextTick()
+        const target = submitted.value ? 'report-thanks' : 'report-submit'
+        document.querySelector(`[data-testid="${target}"]`)?.focus()
     }
 }
 </script>
@@ -99,7 +99,7 @@ async function submit() {
             <div class="relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white p-6 shadow-2xl sm:max-w-md sm:rounded-2xl">
 
                 <!-- 感謝提示 -->
-                <div v-if="submitted" class="text-center py-6" data-testid="report-thanks">
+                <div v-if="submitted" role="status" tabindex="-1" class="text-center py-6 focus:outline-none" data-testid="report-thanks">
                     <p class="text-3xl mb-3">🙏</p>
                     <p class="font-semibold text-stone-800 text-lg">感謝回報！</p>
                     <p class="text-stone-500 text-sm mt-1">我們會儘快處理</p>
@@ -112,6 +112,7 @@ async function submit() {
                         <AppButton @click="close" class="text-stone-400 hover:text-stone-600 text-xl leading-none">✕</AppButton>
                     </div>
 
+                    <form class="flex min-h-0 flex-1 flex-col" @submit.prevent="submit">
                     <div class="min-h-0 flex-1 overflow-y-auto" data-testid="report-fields">
                     <p class="text-xs text-stone-500 mb-3">請選擇問題類型（必填）</p>
 
@@ -165,7 +166,7 @@ async function submit() {
                         <p v-if="error" role="alert" class="text-red-500 text-xs mb-3" data-testid="report-error">{{ error }}</p>
 
                         <AppButton
-                            @click="submit"
+                            type="submit"
                             :disabled="submitting"
                             class="w-full bg-blue-600 text-white py-2.5 rounded-lg text-sm font-semibold hover:bg-blue-700 disabled:opacity-50"
                             data-testid="report-submit"
@@ -173,6 +174,7 @@ async function submit() {
                             {{ submitting ? '送出中…' : '送出回報' }}
                         </AppButton>
                     </div>
+                    </form>
                 </template>
             </div>
         </div>

@@ -120,4 +120,50 @@ describe('ReportModal', () => {
         await submitWithRejection(new Error('Network Error'))
         expect(overlay().querySelector('[data-testid="report-error"]').textContent).toBe('送出失敗，請稍後再試')
     })
+
+    async function openAndPick() {
+        wrapper = mount(ReportModal, { props: { songId: 1 }, attachTo: document.body })
+        await wrapper.find('[data-testid="report-btn"]').trigger('click')
+        overlay().querySelector('[data-testid="report-type-lyrics_timing"]').click()
+        await wrapper.vm.$nextTick()
+    }
+
+    const settle = async () => {
+        await new Promise(r => setTimeout(r, 10))
+        await wrapper.vm.$nextTick()
+    }
+
+    it('Enter（表單 submit）與點按鈕都會送出回報', async () => {
+        await openAndPick()
+        overlay().querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }))
+        await settle()
+        expect(axios.post).toHaveBeenCalledTimes(1)
+        wrapper.unmount()
+
+        vi.clearAllMocks()
+        await openAndPick()
+        overlay().querySelector('[data-testid="report-submit"]').click()
+        await settle()
+        expect(axios.post).toHaveBeenCalledTimes(1)
+    })
+
+    it('Enter 送出遇到 429：顯示提示且焦點回到送出鈕', async () => {
+        axios.post.mockRejectedValueOnce({ response: { status: 429 } })
+        await openAndPick()
+        overlay().querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }))
+        await settle()
+
+        expect(overlay().querySelector('[data-testid="report-error"]').textContent).toBe('操作太頻繁，請稍後再試')
+        expect(document.activeElement).toBe(overlay().querySelector('[data-testid="report-submit"]'))
+    })
+
+    it('送出成功：送出鈕被感謝畫面取代，焦點移到 role=status 的感謝訊息', async () => {
+        await openAndPick()
+        overlay().querySelector('[data-testid="report-submit"]').click()
+        await settle()
+
+        const thanks = overlay().querySelector('[data-testid="report-thanks"]')
+        expect(thanks.getAttribute('role')).toBe('status')
+        expect(document.activeElement).toBe(thanks)
+    })
 })
