@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, nextTick } from 'vue'
 import AppButton from '@/Components/AppButton.vue'
 import axios from 'axios'
 
@@ -63,10 +63,15 @@ async function submit() {
             note: noteText,
         })
         submitted.value = true
-    } catch {
-        error.value = '送出失敗，請稍後再試'
+    } catch (e) {
+        error.value = e?.response?.status === 429 ? '操作太頻繁，請稍後再試' : '送出失敗，請稍後再試'
     } finally {
         submitting.value = false
+        // 送出中按鈕是 disabled，焦點會掉出去；結束後還給送出鈕，鍵盤使用者才不會回到頁面頂端
+        if (!submitted.value) {
+            await nextTick()
+            document.querySelector('[data-testid="report-submit"]')?.focus()
+        }
     }
 }
 </script>
@@ -157,7 +162,7 @@ async function submit() {
                     </div>
 
                     <div class="flex-shrink-0 pt-4">
-                        <p v-if="error" class="text-red-500 text-xs mb-3" data-testid="report-error">{{ error }}</p>
+                        <p v-if="error" role="alert" class="text-red-500 text-xs mb-3" data-testid="report-error">{{ error }}</p>
 
                         <AppButton
                             @click="submit"

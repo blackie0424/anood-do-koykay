@@ -91,4 +91,33 @@ describe('ReportModal', () => {
         expect(fields.className).toContain('min-h-0')
         expect(fields.contains(submit)).toBe(false)
     })
+
+    async function submitWithRejection(error) {
+        axios.post.mockRejectedValueOnce(error)
+        wrapper = mount(ReportModal, { props: { songId: 1 }, attachTo: document.body })
+        await wrapper.find('[data-testid="report-btn"]').trigger('click')
+        overlay().querySelector('[data-testid="report-type-lyrics_timing"]').click()
+        await wrapper.vm.$nextTick()
+        overlay().querySelector('[data-testid="report-submit"]').click()
+        await new Promise(r => setTimeout(r, 10))
+        await wrapper.vm.$nextTick()
+    }
+
+    it('429 時顯示「操作太頻繁，請稍後再試」，以 role=alert 報讀，焦點回到送出鈕', async () => {
+        await submitWithRejection({ response: { status: 429 } })
+
+        const err = overlay().querySelector('[data-testid="report-error"]')
+        expect(err.textContent).toBe('操作太頻繁，請稍後再試')
+        expect(err.getAttribute('role')).toBe('alert')
+        expect(document.activeElement).toBe(overlay().querySelector('[data-testid="report-submit"]'))
+    })
+
+    it('其他錯誤碼與網路錯誤維持「送出失敗，請稍後再試」', async () => {
+        await submitWithRejection({ response: { status: 500 } })
+        expect(overlay().querySelector('[data-testid="report-error"]').textContent).toBe('送出失敗，請稍後再試')
+        wrapper.unmount()
+
+        await submitWithRejection(new Error('Network Error'))
+        expect(overlay().querySelector('[data-testid="report-error"]').textContent).toBe('送出失敗，請稍後再試')
+    })
 })

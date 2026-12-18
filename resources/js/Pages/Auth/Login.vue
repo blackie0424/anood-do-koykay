@@ -17,7 +17,7 @@ function submit() {
                     <label class="block text-sm font-medium mb-1">電子信箱</label>
                     <input v-model="form.email" type="email" required
                         class="w-full border rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                    <p v-if="form.errors.email" class="text-red-500 text-sm mt-1">{{ form.errors.email }}</p>
+                    <p v-if="form.errors.email" role="alert" class="text-red-500 text-sm mt-1">{{ form.errors.email }}</p>
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-1">密碼</label>
