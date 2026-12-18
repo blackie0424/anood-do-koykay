@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\LineWebhookController;
 use App\Http\Controllers\SongController;
 use Illuminate\Support\Facades\Route;
@@ -13,7 +13,7 @@ Route::get('/songs/{song}/reader', [SongController::class, 'readerPage']);
 Route::post('/webhook/line', [LineWebhookController::class, 'handle']);
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'webLogin']);
+Route::post('/login', [AuthController::class, 'webLogin'])->middleware('throttle:login');
 Route::post('/logout', [AuthController::class, 'webLogout'])->middleware('auth')->name('logout');
 
 Route::middleware(['auth', 'editor.or.admin'])->prefix('admin')->group(function () {

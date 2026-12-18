@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RequireAdmin;
+use App\Http\Middleware\RequireEditorOrAdmin;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,15 +16,17 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->web(append: [
-            \App\Http\Middleware\HandleInertiaRequests::class,
+            HandleInertiaRequests::class,
         ]);
+        $middleware->trustProxies(at: '*');
+        $middleware->append(SecurityHeaders::class);
         $middleware->statefulApi();
         $middleware->validateCsrfTokens(except: [
             'webhook/line',
         ]);
         $middleware->alias([
-            'editor.or.admin' => \App\Http\Middleware\RequireEditorOrAdmin::class,
-            'admin.only' => \App\Http\Middleware\RequireAdmin::class,
+            'editor.or.admin' => RequireEditorOrAdmin::class,
+            'admin.only' => RequireAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
