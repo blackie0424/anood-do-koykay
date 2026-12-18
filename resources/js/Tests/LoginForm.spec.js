@@ -27,9 +27,9 @@ describe('Auth/Login 表單可存取性', () => {
     })
 
     it.each([
-        ['email', 'input[type="email"]', 'username'],
-        ['密碼', 'input[type="password"]', 'current-password'],
-    ])('%s 輸入框的 autocomplete 為 %s', (_n, selector, expected) => {
+        ['email', 'username', 'input[type="email"]'],
+        ['密碼', 'current-password', 'input[type="password"]'],
+    ])('%s 輸入框的 autocomplete 為 %s', (_name, expected, selector) => {
         const wrapper = mount(Login)
         expect(wrapper.find(selector).attributes('autocomplete')).toBe(expected)
     })
