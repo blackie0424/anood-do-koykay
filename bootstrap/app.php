@@ -19,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
         ]);
         $middleware->trustProxies(at: '*');
-        $middleware->append(SecurityHeaders::class);
+        $middleware->prepend(SecurityHeaders::class);
         $middleware->statefulApi();
         $middleware->validateCsrfTokens(except: [
             'webhook/line',

@@ -28,7 +28,7 @@ class AppServiceProvider extends ServiceProvider
         // 兩個登入入口共用同一個額度（每 IP 每分鐘 5 次，成功與失敗都計）
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
             ->by($request->ip())
-            ->response(fn (Request $request, array $headers) => $request->expectsJson()
+            ->response(fn (Request $request, array $headers) => $request->is('api/*') || $request->expectsJson()
                 ? response()->json(['message' => $tooManyMessage], 429, $headers)
                 : back()->withErrors(['email' => $tooManyMessage])->withHeaders($headers)));
 

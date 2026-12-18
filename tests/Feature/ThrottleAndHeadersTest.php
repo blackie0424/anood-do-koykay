@@ -35,6 +35,17 @@ class ThrottleAndHeadersTest extends TestCase
         $this->attemptApiLogin()->assertStatus(429);
     }
 
+    public function test_api_login_over_quota_returns_429_json_without_accept_header(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/api/admin/login', ['email' => 'nobody@example.com', 'password' => 'x']);
+        }
+
+        $this->post('/api/admin/login', ['email' => 'nobody@example.com', 'password' => 'x'])
+            ->assertStatus(429)
+            ->assertJson(['message' => '操作太頻繁，請稍後再試']);
+    }
+
     public function test_web_login_over_quota_redirects_back_with_email_error(): void
     {
         for ($i = 0; $i < 5; $i++) {
@@ -169,5 +180,16 @@ class ThrottleAndHeadersTest extends TestCase
         }
 
         $this->assertSecurityHeaders($this->attemptApiLogin()->assertStatus(429));
+    }
+
+    public function test_cors_preflight_response_has_security_headers(): void
+    {
+        $response = $this->call('OPTIONS', '/api/songs', [], [], [], [
+            'HTTP_ORIGIN' => 'https://example.com',
+            'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'GET',
+        ]);
+
+        $response->assertHeader('Access-Control-Allow-Origin');
+        $this->assertSecurityHeaders($response);
     }
 }
