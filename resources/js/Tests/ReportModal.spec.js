@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils'
+import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import ReportModal from '../Components/ReportModal.vue'
 
@@ -133,24 +134,43 @@ describe('ReportModal', () => {
         await wrapper.vm.$nextTick()
     }
 
-    it('Enter（表單 submit）與點按鈕都會送出回報', async () => {
-        await openAndPick()
-        overlay().querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }))
+    // 真實按鍵（user-event 依瀏覽器的隱含送出規則模擬）：文字欄位 Enter 送出、textarea Enter 只換行
+    it('在時間欄位按 Enter 會送出回報；點送出鈕也會送出', async () => {
+        const user = userEvent.setup()
+        wrapper = mount(ReportModal, { props: { songId: 1 }, attachTo: document.body })
+        await wrapper.find('[data-testid="report-btn"]').trigger('click')
+        await user.click(overlay().querySelector('[data-testid="report-type-lyrics_missing"]'))
+        await user.click(overlay().querySelector('[data-testid="report-time-from"]'))
+        await user.keyboard('0:10{Enter}')
         await settle()
         expect(axios.post).toHaveBeenCalledTimes(1)
         wrapper.unmount()
 
         vi.clearAllMocks()
         await openAndPick()
-        overlay().querySelector('[data-testid="report-submit"]').click()
+        await user.click(overlay().querySelector('[data-testid="report-submit"]'))
         await settle()
         expect(axios.post).toHaveBeenCalledTimes(1)
     })
 
+    it('在備註 textarea 按 Enter 只換行，不送出', async () => {
+        const user = userEvent.setup()
+        await openAndPick()
+        await user.click(overlay().querySelector('[data-testid="report-note"]'))
+        await user.keyboard('第一行{Enter}第二行')
+        await settle()
+        expect(axios.post).not.toHaveBeenCalled()
+        expect(overlay().querySelector('[data-testid="report-note"]').value).toBe('第一行\n第二行')
+    })
+
     it('Enter 送出遇到 429：顯示提示且焦點回到送出鈕', async () => {
         axios.post.mockRejectedValueOnce({ response: { status: 429 } })
-        await openAndPick()
-        overlay().querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }))
+        const user = userEvent.setup()
+        wrapper = mount(ReportModal, { props: { songId: 1 }, attachTo: document.body })
+        await wrapper.find('[data-testid="report-btn"]').trigger('click')
+        await user.click(overlay().querySelector('[data-testid="report-type-lyrics_missing"]'))
+        await user.click(overlay().querySelector('[data-testid="report-time-from"]'))
+        await user.keyboard('{Enter}')
         await settle()
 
         expect(overlay().querySelector('[data-testid="report-error"]').textContent).toBe('操作太頻繁，請稍後再試')
